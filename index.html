@@ -549,7 +549,7 @@
         let timerInterval, inspectInterval;
         let startTime = 0, inspectStartTime = 0, currentInspectTime = 15;
         let penalty = 0;
-        let inspectReleaseDelayMs = 140;
+        let inspectReleaseCount = 0;
 
         let solves = JSON.parse(localStorage.getItem('rubik_history_v2')) || [];
 
@@ -668,7 +668,7 @@
         }
 
         function startInspect() {
-            state = 'INSPECTING'; hideUI(); currentInspectTime = 15; penalty = 0;
+            state = 'INSPECTING'; hideUI(); currentInspectTime = 15; penalty = 0; inspectReleaseCount = 0;
             setTimerDisplay(currentInspectTime); inspectStartTime = performance.now();
             
             inspectInterval = setInterval(() => {
@@ -782,8 +782,12 @@
             if (state === 'HOLDING') {
                 startTimer();
             } else if (state === 'INSPECTING') {
+                inspectReleaseCount += 1;
+                if (inspectReleaseCount === 1) {
+                    return;
+                }
                 clearInterval(inspectInterval);
-                startHoldTimer();
+                startTimer();
                 hideUI();
             }
         }
