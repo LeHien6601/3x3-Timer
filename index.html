@@ -616,23 +616,58 @@
         }
 
         function handleDown(e) {
-            if(e.type === 'keydown' && e.code !== 'Space') { if(state === 'SOLVING') stopTimer(); return; }
-            if(e.type === 'keydown' && e.repeat) return;
-            if(e.target.closest('#ui-wrapper') && e.target.tagName !== 'DIV' && state === 'IDLE') return; 
+            if (e.type === 'keydown' && e.code === 'Space') {
+                e.preventDefault();
+                if (e.repeat) return;
+
+                if (state === 'IDLE') {
+                    if (settings.inspect) startInspect();
+                    else {
+                        state = 'HOLDING';
+                        hideUI();
+                        timerEl.className = 'state-red';
+                    }
+                } else if (state === 'INSPECTING') {
+                    clearInterval(inspectInterval);
+                    state = 'HOLDING';
+                    hideUI();
+                    timerEl.className = 'state-red';
+                } else if (state === 'SOLVING') {
+                    stopTimer();
+                }
+                return;
+            }
+
+            if (e.type === 'keydown' && e.code !== 'Space') {
+                if (state === 'SOLVING') stopTimer();
+                return;
+            }
+
+            if (e.type === 'keydown' && e.repeat) return;
+            if (e.target.closest('#ui-wrapper') && e.target.tagName !== 'DIV' && state === 'IDLE') return;
 
             if (state === 'IDLE') {
-                if(settings.inspect) startInspect();
-                else { state = 'HOLDING'; hideUI(); timerEl.className = 'state-red'; setTimeout(() => { if(state === 'HOLDING') timerEl.className = 'state-green'; }, 300); }
+                if (settings.inspect) startInspect();
+                else {
+                    state = 'HOLDING';
+                    hideUI();
+                    timerEl.className = 'state-red';
+                }
             } else if (state === 'INSPECTING') {
-                clearInterval(inspectInterval); state = 'HOLDING'; timerEl.className = 'state-red'; setTimeout(() => { if(state === 'HOLDING') timerEl.className = 'state-green'; }, 300);
+                clearInterval(inspectInterval);
+                state = 'HOLDING';
+                hideUI();
+                timerEl.className = 'state-red';
             } else if (state === 'SOLVING') stopTimer();
         }
 
         function handleUp(e) {
-            if(e.type === 'keyup' && e.code !== 'Space') return;
+            if (e.type === 'keyup' && e.code !== 'Space') return;
+            if (e.type === 'keyup' && e.code === 'Space') {
+                e.preventDefault();
+            }
             if (state === 'HOLDING') {
-                if (timerEl.classList.contains('state-green')) startTimer();
-                else { state = 'IDLE'; timerEl.className = ''; showUI(); setTimerDisplay('0.00'); }
+                startTimer();
             }
         }
 
