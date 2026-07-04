@@ -621,12 +621,12 @@
         function hideUI() {
             uiWrapper.classList.remove('fade-in-up'); uiWrapper.classList.add('hidden-instant');
             timerEl.classList.remove('idle-anim', 'pb-anim');
-            if(settings.hideTimer) setTimerDisplay('...');
+            if(settings.hideTimer && state !== 'HOLDING') setTimerDisplay('...');
         }
 
         function showUI() {
             uiWrapper.classList.remove('hidden-instant'); uiWrapper.classList.add('fade-in-up');
-            if(settings.idleAnim) timerEl.classList.add('idle-anim');
+            if(settings.idleAnim && state === 'IDLE') timerEl.classList.add('idle-anim');
         }
 
         function startInspect() {
@@ -644,17 +644,37 @@
             }, 100);
         }
 
+        function startHoldTimer() {
+            clearInterval(timerInterval);
+            state = 'HOLDING';
+            startTime = performance.now();
+            timerEl.className = 'state-red';
+            timerInterval = setInterval(() => {
+                const elapsed = performance.now() - startTime;
+                if (state === 'HOLDING') {
+                    setTimerDisplay(formatTime(elapsed));
+                } else if (settings.hideTimer) {
+                    setTimerDisplay('...');
+                } else {
+                    setTimerDisplay(formatTime(elapsed));
+                }
+            }, 30);
+        }
+
         function startTimer() {
             state = 'SOLVING'; timerEl.className = '';
-            if(settings.hideTimer) setTimerDisplay('...');
-            startTime = performance.now();
-            timerInterval = setInterval(() => {
-                if(!settings.hideTimer) setTimerDisplay(formatTime(performance.now() - startTime));
-            }, 30); 
+            if (!timerInterval) {
+                timerInterval = setInterval(() => {
+                    const elapsed = performance.now() - startTime;
+                    if(settings.hideTimer) setTimerDisplay('...');
+                    else setTimerDisplay(formatTime(elapsed));
+                }, 30);
+            }
         }
 
         function stopTimer() {
             clearInterval(timerInterval);
+            timerInterval = null;
             let finalTime = performance.now() - startTime; state = 'FINISHED';
             
             let displayTime = formatTime(finalTime);
@@ -681,18 +701,16 @@
                 if (state === 'IDLE') {
                     if (settings.inspect) startInspect();
                     else {
-                        state = 'HOLDING';
+                        startHoldTimer();
                         hideUI();
-                        timerEl.className = 'state-red';
                     }
                     return;
                 }
 
                 if (state === 'INSPECTING') {
                     clearInterval(inspectInterval);
-                    state = 'HOLDING';
+                    startHoldTimer();
                     hideUI();
-                    timerEl.className = 'state-red';
                     return;
                 }
 
@@ -713,15 +731,13 @@
             if (state === 'IDLE') {
                 if (settings.inspect) startInspect();
                 else {
-                    state = 'HOLDING';
+                    startHoldTimer();
                     hideUI();
-                    timerEl.className = 'state-red';
                 }
             } else if (state === 'INSPECTING') {
                 clearInterval(inspectInterval);
-                state = 'HOLDING';
+                startHoldTimer();
                 hideUI();
-                timerEl.className = 'state-red';
             } else if (state === 'SOLVING') stopTimer();
         }
 
