@@ -535,7 +535,8 @@
         let state = 'IDLE'; 
         let timerInterval, inspectInterval;
         let startTime = 0, inspectStartTime = 0, currentInspectTime = 15;
-        let penalty = 0; 
+        let penalty = 0;
+        let inspectReleaseDelayMs = 140;
 
         let solves = JSON.parse(localStorage.getItem('rubik_history_v2')) || [];
 
@@ -768,9 +769,19 @@
             if (state === 'HOLDING') {
                 startTimer();
             } else if (state === 'INSPECTING') {
+                const elapsedSinceInspectStart = performance.now() - inspectStartTime;
+                const shouldStartOnRelease = currentInspectTime <= 0 || elapsedSinceInspectStart >= inspectReleaseDelayMs;
                 clearInterval(inspectInterval);
-                startHoldTimer();
-                hideUI();
+
+                if (shouldStartOnRelease) {
+                    startHoldTimer();
+                    hideUI();
+                } else {
+                    state = 'IDLE';
+                    showUI();
+                    timerEl.className = 'idle-anim';
+                    setTimerDisplay('0.00');
+                }
             }
         }
 
