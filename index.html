@@ -386,7 +386,7 @@
                 <label class="switch"><input type="checkbox" id="set-inspect"><span class="slider"></span></label>
             </div>
             <div class="setting-row">
-                <label>Hide UI During Solve</label>
+                <label>Hide Timer During Solve</label>
                 <label class="switch"><input type="checkbox" id="set-hide-timer"><span class="slider"></span></label>
             </div>
             <div class="setting-row">
@@ -656,21 +656,23 @@
             }
         }
 
-        function hideUI() {
-            timerEl.classList.remove('idle-anim', 'pb-anim');
-            if (settings.hideTimer) {
-                uiWrapper.classList.remove('fade-in-up');
-                uiWrapper.classList.add('hidden-instant');
-                if (state !== 'HOLDING') setTimerDisplay('');
-            } else {
+        function setUIVisibility(visible) {
+            if (visible) {
                 uiWrapper.classList.remove('hidden-instant');
                 uiWrapper.classList.add('fade-in-up');
+            } else {
+                uiWrapper.classList.remove('fade-in-up');
+                uiWrapper.classList.add('hidden-instant');
             }
         }
 
+        function hideUI() {
+            timerEl.classList.remove('idle-anim', 'pb-anim');
+            setUIVisibility(false);
+        }
+
         function showUI() {
-            uiWrapper.classList.remove('hidden-instant');
-            uiWrapper.classList.add('fade-in-up');
+            setUIVisibility(true);
             if(settings.idleAnim && state === 'IDLE') timerEl.classList.add('idle-anim');
         }
 
@@ -749,7 +751,6 @@
                     if (settings.inspect) startInspect();
                     else {
                         startHoldTimer();
-                        hideUI();
                     }
                     return;
                 }
@@ -776,7 +777,6 @@
                 if (settings.inspect) startInspect();
                 else {
                     startHoldTimer();
-                    hideUI();
                 }
             } else if (state === 'INSPECTING') {
                 return;
@@ -796,8 +796,8 @@
                     return;
                 }
                 clearInterval(inspectInterval);
+                showUI();
                 startTimer();
-                hideUI();
             }
         }
 
