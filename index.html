@@ -659,7 +659,9 @@
         function hideUI() {
             uiWrapper.classList.remove('fade-in-up'); uiWrapper.classList.add('hidden-instant');
             timerEl.classList.remove('idle-anim', 'pb-anim');
-            if(settings.hideTimer && state !== 'HOLDING') setTimerDisplay('...');
+            if(settings.hideTimer && state !== 'HOLDING') {
+                setTimerDisplay('');
+            }
         }
 
         function showUI() {
@@ -707,7 +709,7 @@
             timerEl.className = '';
             timerInterval = setInterval(() => {
                 const elapsed = performance.now() - startTime;
-                if(settings.hideTimer) setTimerDisplay('...');
+                if(settings.hideTimer) setTimerDisplay('');
                 else setTimerDisplay(formatTime(elapsed));
             }, 30);
         }
