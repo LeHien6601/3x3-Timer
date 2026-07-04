@@ -11,6 +11,7 @@
             --text-color: #ffffff;
             --accent-color: #4CAF50;
             --timer-font: 'Inter', sans-serif;
+            --light-speed: 1;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -28,7 +29,7 @@
             transition: background-color 0.4s ease, color 0.4s ease;
             background: linear-gradient(135deg, #060816 0%, #131a33 35%, #0e1c2f 70%, #070b16 100%);
             background-size: 220% 220%;
-            animation: backgroundShift 18s ease infinite;
+            animation: backgroundShift calc(18s / var(--light-speed)) ease infinite;
         }
 
         .background-layer {
@@ -48,7 +49,7 @@
                 radial-gradient(circle at 85% 12%, rgba(110, 95, 255, 0.24), transparent 30%),
                 radial-gradient(circle at 50% 85%, rgba(255, 90, 162, 0.18), transparent 32%);
             filter: blur(6px);
-            animation: drift 14s ease-in-out infinite alternate;
+            animation: drift calc(14s / var(--light-speed)) ease-in-out infinite alternate;
         }
 
         .background-layer::after {
@@ -61,7 +62,7 @@
             background-size: 120px 120px;
             mask-image: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent 90%);
             opacity: 0.18;
-            animation: pan 20s linear infinite;
+            animation: pan calc(20s / var(--light-speed)) linear infinite;
         }
 
         .orb {
@@ -69,7 +70,7 @@
             border-radius: 50%;
             filter: blur(70px);
             opacity: 0.65;
-            animation: float 12s ease-in-out infinite alternate;
+            animation: float calc(12s / var(--light-speed)) ease-in-out infinite alternate;
         }
 
         .orb-1 {
@@ -82,14 +83,14 @@
             width: 360px; height: 360px;
             right: -120px; top: 10%;
             background: rgba(95, 110, 255, 0.2);
-            animation-duration: 16s;
+            animation-duration: calc(16s / var(--light-speed));
         }
 
         .orb-3 {
             width: 280px; height: 280px;
             left: 30%; bottom: -100px;
             background: rgba(255, 112, 171, 0.16);
-            animation-duration: 14s;
+            animation-duration: calc(14s / var(--light-speed));
         }
 
         .particle-field {
@@ -104,7 +105,7 @@
             border-radius: 50%;
             background: rgba(255,255,255,0.95);
             box-shadow: 0 0 10px rgba(255,255,255,0.6);
-            animation: particleFloat var(--duration, 12s) linear infinite;
+            animation: particleFloat calc(var(--duration, 12s) / var(--light-speed)) linear infinite;
             animation-delay: var(--delay, 0s);
             opacity: 0.7;
             top: var(--y); left: var(--x);
@@ -254,6 +255,9 @@
         input[type="color"] { border: none; border-radius: 8px; width: 35px; height: 35px; cursor: pointer; background: none; padding: 0; }
         input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
         input[type="color"]::-webkit-color-swatch { border: none; border-radius: 8px; }
+        .speed-control { display: flex; align-items: center; gap: 10px; min-width: 170px; }
+        .speed-control input[type="range"] { flex: 1; accent-color: var(--accent-color); cursor: pointer; }
+        .speed-control span { min-width: 42px; text-align: right; font-size: 0.95rem; opacity: 0.85; }
         
         .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
         .switch input { opacity: 0; width: 0; height: 0; }
@@ -375,6 +379,13 @@
                 <label class="switch"><input type="checkbox" id="set-idle-anim"><span class="slider"></span></label>
             </div>
             <div class="setting-row">
+                <label for="set-light-speed">Light Speed</label>
+                <div class="speed-control">
+                    <input type="range" id="set-light-speed" min="0.5" max="3" step="0.1" value="1">
+                    <span id="light-speed-value">1.0×</span>
+                </div>
+            </div>
+            <div class="setting-row">
                 <label>Background Color</label>
                 <input type="color" id="set-bg-color">
             </div>
@@ -398,7 +409,7 @@
         const historyList = document.getElementById('history-list');
         const statsObj = { count: document.getElementById('stat-count'), best: document.getElementById('stat-best'), avg: document.getElementById('stat-avg'), ao5: document.getElementById('stat-ao5'), ao12: document.getElementById('stat-ao12') };
         
-        let settings = { inspect: true, hideTimer: false, idleAnim: true, bgColor: '#121212', textColor: '#ffffff', accentColor: '#4CAF50' };
+        let settings = { inspect: true, hideTimer: false, idleAnim: true, lightSpeed: 1, bgColor: '#121212', textColor: '#ffffff', accentColor: '#4CAF50' };
 
         function loadSettings() {
             const saved = localStorage.getItem('rubik_settings_v2');
@@ -407,6 +418,7 @@
             document.getElementById('set-inspect').checked = settings.inspect;
             document.getElementById('set-hide-timer').checked = settings.hideTimer;
             document.getElementById('set-idle-anim').checked = settings.idleAnim;
+            document.getElementById('set-light-speed').value = settings.lightSpeed;
             document.getElementById('set-bg-color').value = settings.bgColor;
             document.getElementById('set-text-color').value = settings.textColor;
             document.getElementById('set-accent-color').value = settings.accentColor;
@@ -418,6 +430,7 @@
             settings.inspect = document.getElementById('set-inspect').checked;
             settings.hideTimer = document.getElementById('set-hide-timer').checked;
             settings.idleAnim = document.getElementById('set-idle-anim').checked;
+            settings.lightSpeed = parseFloat(document.getElementById('set-light-speed').value);
             settings.bgColor = document.getElementById('set-bg-color').value;
             settings.textColor = document.getElementById('set-text-color').value;
             settings.accentColor = document.getElementById('set-accent-color').value;
@@ -430,6 +443,8 @@
             root.style.setProperty('--bg-color', settings.bgColor);
             root.style.setProperty('--text-color', settings.textColor);
             root.style.setProperty('--accent-color', settings.accentColor);
+            root.style.setProperty('--light-speed', settings.lightSpeed.toString());
+            document.getElementById('light-speed-value').innerText = `${settings.lightSpeed.toFixed(1)}×`;
             if(settings.idleAnim && state === 'IDLE') timerEl.classList.add('idle-anim');
             else timerEl.classList.remove('idle-anim');
         }
@@ -679,6 +694,10 @@
         document.getElementById('timer-container').addEventListener('mousedown', handleDown); document.getElementById('timer-container').addEventListener('mouseup', handleUp);
 
         document.getElementById('settings-btn').onclick = () => document.getElementById('settings-modal').classList.add('active');
+        document.getElementById('set-light-speed').addEventListener('input', () => {
+            settings.lightSpeed = parseFloat(document.getElementById('set-light-speed').value);
+            applyTheme();
+        });
         document.getElementById('close-settings').onclick = () => {
             document.getElementById('settings-modal').classList.remove('active');
             clearFocusedElement();
