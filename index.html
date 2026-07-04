@@ -657,15 +657,20 @@
         }
 
         function hideUI() {
-            uiWrapper.classList.remove('fade-in-up'); uiWrapper.classList.add('hidden-instant');
             timerEl.classList.remove('idle-anim', 'pb-anim');
-            if(settings.hideTimer && state !== 'HOLDING') {
-                setTimerDisplay('');
+            if (settings.hideTimer) {
+                uiWrapper.classList.remove('fade-in-up');
+                uiWrapper.classList.add('hidden-instant');
+                if (state !== 'HOLDING') setTimerDisplay('');
+            } else {
+                uiWrapper.classList.remove('hidden-instant');
+                uiWrapper.classList.add('fade-in-up');
             }
         }
 
         function showUI() {
-            uiWrapper.classList.remove('hidden-instant'); uiWrapper.classList.add('fade-in-up');
+            uiWrapper.classList.remove('hidden-instant');
+            uiWrapper.classList.add('fade-in-up');
             if(settings.idleAnim && state === 'IDLE') timerEl.classList.add('idle-anim');
         }
 
