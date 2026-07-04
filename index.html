@@ -12,6 +12,10 @@
             --accent-color: #4CAF50;
             --timer-font: 'Inter', sans-serif;
             --light-speed: 1;
+            --bg-gradient-start: #060816;
+            --bg-gradient-mid: #131a33;
+            --bg-gradient-end: #0e1c2f;
+            --bg-gradient-angle: 135deg;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -27,7 +31,8 @@
             position: relative;
             isolation: isolate;
             transition: background-color 0.4s ease, color 0.4s ease;
-            background: linear-gradient(135deg, #060816 0%, #131a33 35%, #0e1c2f 70%, #070b16 100%);
+            background-color: var(--bg-color);
+            background-image: linear-gradient(var(--bg-gradient-angle), var(--bg-gradient-start) 0%, var(--bg-gradient-mid) 35%, var(--bg-gradient-end) 70%, var(--bg-color) 100%);
             background-size: 220% 220%;
             animation: backgroundShift calc(18s / var(--light-speed)) ease infinite;
         }
@@ -386,8 +391,23 @@
                 </div>
             </div>
             <div class="setting-row">
-                <label>Background Color</label>
+                <label>Background Base</label>
                 <input type="color" id="set-bg-color">
+            </div>
+            <div class="setting-row">
+                <label>Gradient Start</label>
+                <input type="color" id="set-bg-gradient-start">
+            </div>
+            <div class="setting-row">
+                <label>Gradient End</label>
+                <input type="color" id="set-bg-gradient-end">
+            </div>
+            <div class="setting-row">
+                <label>Gradient Angle</label>
+                <div class="speed-control">
+                    <input type="range" id="set-bg-gradient-angle" min="0" max="360" step="1" value="135">
+                    <span id="bg-gradient-angle-value">135°</span>
+                </div>
             </div>
             <div class="setting-row">
                 <label>Text Color</label>
@@ -409,7 +429,19 @@
         const historyList = document.getElementById('history-list');
         const statsObj = { count: document.getElementById('stat-count'), best: document.getElementById('stat-best'), avg: document.getElementById('stat-avg'), ao5: document.getElementById('stat-ao5'), ao12: document.getElementById('stat-ao12') };
         
-        let settings = { inspect: true, hideTimer: false, idleAnim: true, lightSpeed: 1, bgColor: '#121212', textColor: '#ffffff', accentColor: '#4CAF50' };
+        let settings = {
+            inspect: true,
+            hideTimer: false,
+            idleAnim: true,
+            lightSpeed: 1,
+            bgColor: '#121212',
+            bgGradientStart: '#060816',
+            bgGradientMid: '#131a33',
+            bgGradientEnd: '#0e1c2f',
+            bgGradientAngle: 135,
+            textColor: '#ffffff',
+            accentColor: '#4CAF50'
+        };
 
         function loadSettings() {
             const saved = localStorage.getItem('rubik_settings_v2');
@@ -420,6 +452,9 @@
             document.getElementById('set-idle-anim').checked = settings.idleAnim;
             document.getElementById('set-light-speed').value = settings.lightSpeed;
             document.getElementById('set-bg-color').value = settings.bgColor;
+            document.getElementById('set-bg-gradient-start').value = settings.bgGradientStart;
+            document.getElementById('set-bg-gradient-end').value = settings.bgGradientEnd;
+            document.getElementById('set-bg-gradient-angle').value = settings.bgGradientAngle;
             document.getElementById('set-text-color').value = settings.textColor;
             document.getElementById('set-accent-color').value = settings.accentColor;
             
@@ -432,6 +467,9 @@
             settings.idleAnim = document.getElementById('set-idle-anim').checked;
             settings.lightSpeed = parseFloat(document.getElementById('set-light-speed').value);
             settings.bgColor = document.getElementById('set-bg-color').value;
+            settings.bgGradientStart = document.getElementById('set-bg-gradient-start').value;
+            settings.bgGradientEnd = document.getElementById('set-bg-gradient-end').value;
+            settings.bgGradientAngle = parseInt(document.getElementById('set-bg-gradient-angle').value, 10);
             settings.textColor = document.getElementById('set-text-color').value;
             settings.accentColor = document.getElementById('set-accent-color').value;
             localStorage.setItem('rubik_settings_v2', JSON.stringify(settings));
@@ -441,10 +479,15 @@
         function applyTheme() {
             const root = document.documentElement;
             root.style.setProperty('--bg-color', settings.bgColor);
+            root.style.setProperty('--bg-gradient-start', settings.bgGradientStart);
+            root.style.setProperty('--bg-gradient-mid', settings.bgGradientMid);
+            root.style.setProperty('--bg-gradient-end', settings.bgGradientEnd);
+            root.style.setProperty('--bg-gradient-angle', `${settings.bgGradientAngle}deg`);
             root.style.setProperty('--text-color', settings.textColor);
             root.style.setProperty('--accent-color', settings.accentColor);
             root.style.setProperty('--light-speed', settings.lightSpeed.toString());
             document.getElementById('light-speed-value').innerText = `${settings.lightSpeed.toFixed(1)}×`;
+            document.getElementById('bg-gradient-angle-value').innerText = `${settings.bgGradientAngle}°`;
             if(settings.idleAnim && state === 'IDLE') timerEl.classList.add('idle-anim');
             else timerEl.classList.remove('idle-anim');
         }
@@ -646,6 +689,10 @@
                 }
 
                 if (state === 'INSPECTING') {
+                    clearInterval(inspectInterval);
+                    state = 'HOLDING';
+                    hideUI();
+                    timerEl.className = 'state-red';
                     return;
                 }
 
@@ -696,6 +743,18 @@
         document.getElementById('settings-btn').onclick = () => document.getElementById('settings-modal').classList.add('active');
         document.getElementById('set-light-speed').addEventListener('input', () => {
             settings.lightSpeed = parseFloat(document.getElementById('set-light-speed').value);
+            applyTheme();
+        });
+        document.getElementById('set-bg-gradient-start').addEventListener('input', () => {
+            settings.bgGradientStart = document.getElementById('set-bg-gradient-start').value;
+            applyTheme();
+        });
+        document.getElementById('set-bg-gradient-end').addEventListener('input', () => {
+            settings.bgGradientEnd = document.getElementById('set-bg-gradient-end').value;
+            applyTheme();
+        });
+        document.getElementById('set-bg-gradient-angle').addEventListener('input', () => {
+            settings.bgGradientAngle = parseInt(document.getElementById('set-bg-gradient-angle').value, 10);
             applyTheme();
         });
         document.getElementById('close-settings').onclick = () => {
