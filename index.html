@@ -700,14 +700,16 @@
         }
 
         function startTimer() {
-            state = 'SOLVING'; timerEl.className = '';
-            if (!timerInterval) {
-                timerInterval = setInterval(() => {
-                    const elapsed = performance.now() - startTime;
-                    if(settings.hideTimer) setTimerDisplay('...');
-                    else setTimerDisplay(formatTime(elapsed));
-                }, 30);
-            }
+            clearInterval(timerInterval);
+            timerInterval = null;
+            state = 'SOLVING';
+            startTime = performance.now();
+            timerEl.className = '';
+            timerInterval = setInterval(() => {
+                const elapsed = performance.now() - startTime;
+                if(settings.hideTimer) setTimerDisplay('...');
+                else setTimerDisplay(formatTime(elapsed));
+            }, 30);
         }
 
         function stopTimer() {
