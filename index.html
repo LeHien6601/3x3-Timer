@@ -627,12 +627,14 @@
                         hideUI();
                         timerEl.className = 'state-red';
                     }
-                } else if (state === 'INSPECTING') {
-                    clearInterval(inspectInterval);
-                    state = 'HOLDING';
-                    hideUI();
-                    timerEl.className = 'state-red';
-                } else if (state === 'SOLVING') {
+                    return;
+                }
+
+                if (state === 'INSPECTING') {
+                    return;
+                }
+
+                if (state === 'SOLVING') {
                     stopTimer();
                 }
                 return;
