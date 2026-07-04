@@ -769,19 +769,9 @@
             if (state === 'HOLDING') {
                 startTimer();
             } else if (state === 'INSPECTING') {
-                const elapsedSinceInspectStart = performance.now() - inspectStartTime;
-                const shouldStartOnRelease = currentInspectTime <= 0 || elapsedSinceInspectStart >= inspectReleaseDelayMs;
                 clearInterval(inspectInterval);
-
-                if (shouldStartOnRelease) {
-                    startHoldTimer();
-                    hideUI();
-                } else {
-                    state = 'IDLE';
-                    showUI();
-                    timerEl.className = 'idle-anim';
-                    setTimerDisplay('0.00');
-                }
+                startHoldTimer();
+                hideUI();
             }
         }
 
