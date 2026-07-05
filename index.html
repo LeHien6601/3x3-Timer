@@ -639,6 +639,18 @@
             renderHistory();
         }
 
+        function deleteLatestRecord() {
+            if (!solves.length) return;
+            solves.pop();
+            renderHistory();
+        }
+
+        function clearAllRecords() {
+            if (!solves.length) return;
+            solves = [];
+            renderHistory();
+        }
+
         function calcAverageArray(arr) {
             let times = arr.map(s => s.penalty === -1 ? Infinity : s.time + (s.penalty === 2 ? 2000 : 0));
             let dnfs = times.filter(t => t === Infinity).length;
@@ -768,7 +780,6 @@
             }
 
             if (e.type === 'keydown' && e.code !== 'Space') {
-                if (state === 'SOLVING') stopTimer();
                 return;
             }
 
@@ -843,12 +854,25 @@
         };
         document.getElementById('delete-all-records').onclick = () => {
             if(confirm('Are you sure you want to delete all records? This action cannot be undone.')) {
-                solves = [];
-                renderHistory();
+                clearAllRecords();
                 document.getElementById('settings-modal').classList.remove('active');
             }
             clearFocusedElement();
         };
+
+        function handleShortcutKey(e) {
+            if (e.target.matches('input, textarea, select, button')) return;
+            if (e.key.toLowerCase() === 'x') {
+                deleteLatestRecord();
+            }
+            if (e.key.toLowerCase() === 'c') {
+                if (confirm('Clear all records? This cannot be undone.')) {
+                    clearAllRecords();
+                }
+            }
+        }
+
+        window.addEventListener('keydown', handleShortcutKey);
         document.getElementById('settings-modal').addEventListener('touchstart', e => e.stopPropagation());
         
         loadSettings(); renderHistory();
