@@ -562,10 +562,15 @@
             return `${s}.${milli}`;
         }
 
+        function getSolveValue(solve) {
+            if (solve.penalty === -1) return Infinity;
+            return solve.time + (solve.penalty === 2 ? 2000 : 0);
+        }
+
         function calcAverage(n) {
             if (solves.length < n) return '-';
-            let recent = solves.slice(0, n);
-            let times = recent.map(s => s.penalty === -1 ? Infinity : s.time + (s.penalty === 2 ? 2000 : 0));
+            let recent = solves.slice(-n);
+            let times = recent.map(getSolveValue);
             let dnfs = times.filter(t => t === Infinity).length;
             if (dnfs > 1) return 'DNF';
             times.sort((a, b) => a - b); times.pop(); times.shift(); 
