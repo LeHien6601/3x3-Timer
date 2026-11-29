@@ -800,7 +800,7 @@
             const fresh = graphFresh; graphFresh = false;
             const w = Math.max(180, graphPlot.clientWidth || 400), h = Math.max(60, graphPlot.clientHeight || 112);
             graphSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-            const left = 36, right = w-8, top = 7, bottom = h-17;
+            let left = 42; const right = w-8, top = 7, bottom = h-17;
             const add = (tag, attrs, text) => graphSvg.appendChild(svgNode(tag,attrs,text));
             if (!data.length) { add('text',{x:w/2,y:h/2,'text-anchor':'middle',class:'graph-empty'},'Complete a solve to see progress'); return; }
             const showTime = settings.graphTime !== false, showAvg = settings.graphAvg !== false;
@@ -808,16 +808,33 @@
             let min = Infinity, max = -Infinity;
             for(const d of data) for(const v of [showTime?d.time:null, showAvg?d[mode]:null]) if(v!==null && Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}
             const noValues = !Number.isFinite(min);
+            // Fit the actual visible series, without rounding the domain to zero.
+            // Keep a small minimum span for identical or nearly identical solves.
             if(noValues){min=0;max=1000;}
-            const pad = Math.max(500,(max-min)*.12); min=Math.max(0,min-pad);max+=pad;
-            const rawStep=(max-min)/2, base=10**Math.floor(Math.log10(rawStep)), step=([1,2,2.5,5,10].find(v=>v*base>=rawStep)||10)*base;
-            min=Math.floor(min/step)*step; max=Math.ceil(max/step)*step;
+            else {
+                const spread = max-min;
+                const pad = Math.max(50, spread*.12);
+                min = min > 0 ? min-Math.min(pad,min*.5) : 0;
+                max += pad;
+            }
+            // Tick spacing is independent of the bounds; ticks never expand the domain.
+            const rawStep = (max-min) / (h >= 95 ? 3 : 2);
+            const base = 10**Math.floor(Math.log10(rawStep));
+            const step = [1,2,2.5,5,10].map(v=>v*base).reduce((a,b)=>Math.abs(Math.log(b/rawStep))<Math.abs(Math.log(a/rawStep))?b:a);
+            let digits = 0;
+            while(digits<3 && Math.abs(step/1000*10**digits-Math.round(step/1000*10**digits))>1e-7) digits++;
+            const tickLabel = v => (v/1000).toFixed(digits)+'s';
+            const ticks=[];
+            if(!noValues) {
+                const first = Math.ceil(min/step-1e-9), last = Math.floor(max/step+1e-9);
+                for(let k=first;k<=last;k++) ticks.push(k*step);
+                left=Math.max(left,...ticks.map(t=>tickLabel(t).length*6+8));
+            }
             const x=i=>data.length===1?(left+right)/2:left+i/(data.length-1)*(right-left);
             const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
-            const digits = step < 1000 ? Math.min(3, Math.max(1,Math.ceil(-Math.log10(step/1000)))) : (step % 1000 ? 1 : 0);
-            if(!noValues) for(let tick=min;tick<=max+step*.0001;tick+=step){
+            for(const tick of ticks){
                 add('line',{x1:left,x2:right,y1:y(tick),y2:y(tick),stroke:'currentColor','stroke-opacity':'.13','stroke-dasharray':'3 4'});
-                add('text',{x:left-5,y:y(tick)+3,'text-anchor':'end',class:'graph-axis'},(tick/1000).toFixed(digits)+'s');
+                add('text',{x:left-5,y:y(tick)+3,'text-anchor':'end',class:'graph-axis'},tickLabel(tick));
             }
             const series = (key, color, width) => {
                 let path='', inRun=false;
