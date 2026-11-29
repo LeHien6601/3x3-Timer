@@ -327,6 +327,61 @@
             .setting-row { flex-direction: column; align-items: flex-start; gap: 8px; }
             .speed-control { width: 100%; min-width: 0; }
         }
+
+        /* Mini progress graph: intentionally unframed, using the current theme. */
+        body { height: 100dvh; }
+        #ui-wrapper { pointer-events: none; min-height: 0; }
+        #settings-btn { pointer-events: auto; }
+        .bottom-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px) minmax(0, 1fr); gap: 20px; align-items: end; }
+        .stats-block { grid-column: 1; justify-self: start; }
+        .history-block { grid-column: 3; justify-self: end; width: min(100%, 260px); }
+        .progress-graph { grid-column: 2; grid-row: 1; width: 100%; min-width: 0; pointer-events: auto; opacity: .60; color: var(--text-color); transition: opacity .25s, transform .25s; }
+        .progress-graph:hover, .progress-graph:focus-within, .progress-graph.is-inspecting { opacity: 1; }
+        @media (hover: hover) { .progress-graph:hover { transform: translateY(-4px); } }
+        #ui-wrapper.hidden-instant * { pointer-events: none !important; }
+        .progress-graph[hidden] { display: none; }
+        .graph-header, .graph-tools, .graph-legend { display: flex; align-items: center; gap: 8px; }
+        .graph-header { justify-content: space-between; margin-bottom: 6px; }
+        .graph-title { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; font-weight: 600; white-space: nowrap; }
+        .graph-tools { gap: 5px; }
+        .graph-control { background: color-mix(in srgb, var(--text-color) 7%, transparent); color: var(--text-color); border: 1px solid color-mix(in srgb, var(--text-color) 14%, transparent); border-radius: 5px; font: inherit; font-size: 10px; padding: 3px 5px; cursor: pointer; }
+        .graph-control option { color: var(--text-color); background: var(--bg-color); }
+        .graph-legend { justify-content: center; gap: 13px; }
+        .graph-legend button { color: inherit; background: none; border: none; padding: 3px; font: inherit; font-size: 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+        .graph-legend button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+        .graph-swatch { display: inline-block; width: 12px; height: 2px; border-radius: 2px; background: currentColor; }
+        .graph-swatch.avg { background: var(--accent-color); }
+        .graph-plot { position: relative; height: 112px; }
+        #progress-svg { display: block; width: 100%; height: 100%; overflow: visible; touch-action: pan-y; cursor: crosshair; }
+        .graph-tooltip { position: absolute; z-index: 2; top: 0; pointer-events: none; padding: 7px 9px; font: 10px/1.5 var(--timer-font); white-space: nowrap; color: var(--text-color); background: var(--bg-color); border: 1px solid color-mix(in srgb, var(--text-color) 18%, transparent); border-radius: 7px; box-shadow: 0 3px 12px #0004; }
+        .graph-tooltip[hidden] { display:none; }
+        .graph-axis { fill: currentColor; opacity: .63; font-size: 10px; font-variant-numeric: tabular-nums; }
+        .graph-empty { fill: currentColor; opacity: .7; font-size: 11px; }
+        .graph-pb { transform-box: fill-box; transform-origin: center; animation: graphPulse .65s ease-out; }
+        .graph-new { animation: graphAppear .25s ease-out; }
+        @keyframes graphPulse { 0% { opacity: 0; transform: scale(.7); } 45% { opacity: 1; transform: scale(1.8); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes graphAppear { from { opacity: 0; } to { opacity: 1; } }
+        @media (max-width: 768px) {
+            #ui-wrapper { padding: 18px; }
+            .bottom-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 12px; padding-bottom: 0; }
+            .progress-graph { grid-column: 1 / -1; grid-row: 1; justify-self: center; max-width: 400px; opacity: .8; }
+            .stats-block { grid-column: 1; grid-row: 2; gap: 5px; width: min(130px, 100%); }
+            .history-block { grid-column: 2; grid-row: 2; max-height: 104px; padding: 7px 0; }
+            .stat-line { width: 100%; gap: 8px; }
+            .stat-val { font-size: 1rem; }
+            .history-item { padding: 5px 4px; }
+            .graph-plot { height: 95px; }
+        }
+        @media (max-height: 650px) and (min-width: 769px) { .graph-plot { height: 86px; } #ui-wrapper { padding: 20px; } }
+        @media (max-height: 650px) and (max-width: 768px) {
+            #timer { font-size: min(22vw, 15vh); }
+            #timer-container { align-items: center; padding-bottom: 12vh; }
+            .graph-plot { height: 75px; }
+            .stats-block { gap: 3px; }
+            .history-block { max-height: 88px; }
+        }
+        @media (max-height: 430px) { .graph-plot { height: 62px; } #timer { font-size: min(12vw, 22vh); } }
+        @media (prefers-reduced-motion: reduce) { .graph-pb, .graph-new { animation: none; } .progress-graph { transition: none; } }
     </style>
 </head>
 <body>
@@ -368,6 +423,25 @@
                 <div class="stat-line"><span class="stat-label">ao12</span><span id="stat-ao12" class="stat-val">-</span></div>
             </div>
             
+            <!-- Progress (center) -->
+            <section class="progress-graph" id="progress-graph" aria-label="Solve progress">
+                <div class="graph-header">
+                    <span class="graph-title">Solve progress</span>
+                    <div class="graph-tools">
+                        <select class="graph-control" id="graph-range" aria-label="Number of solves"><option value="10">Last 10</option><option value="30">Last 30</option><option value="all">All</option></select>
+                        <select class="graph-control" id="graph-average" aria-label="Average type"><option value="avg">Average</option><option value="ao5">ao5</option><option value="ao12">ao12</option></select>
+                    </div>
+                </div>
+                <div class="graph-plot" id="graph-plot">
+                    <svg id="progress-svg" viewBox="0 0 400 112" preserveAspectRatio="none" role="img" aria-label="Solve time and average in seconds"></svg>
+                    <div class="graph-tooltip" id="graph-tooltip" hidden></div>
+                </div>
+                <div class="graph-legend">
+                    <button type="button" id="graph-time-toggle" aria-pressed="true"><span class="graph-swatch"></span>Time</button>
+                    <button type="button" id="graph-avg-toggle" aria-pressed="true"><span class="graph-swatch avg"></span><span id="graph-avg-label">Average</span></button>
+                </div>
+            </section>
+
             <!-- History (right) -->
             <div class="history-block">
                 <ul class="clean-history" id="history-list">
@@ -442,6 +516,7 @@
                 <label>Accent Color</label>
                 <input type="color" id="set-accent-color">
             </div>
+            <div class="setting-row"><label for="set-show-graph">Show Progress Graph</label><label class="switch"><input type="checkbox" id="set-show-graph"><span class="slider"></span></label></div>
             <button id="delete-all-records" style="background: #f44336; margin-bottom: 10px;">DELETE ALL RECORDS</button>
             <button id="close-settings">CONFIRM</button>
         </div>
@@ -455,6 +530,7 @@
         const statsObj = { count: document.getElementById('stat-count'), best: document.getElementById('stat-best'), avg: document.getElementById('stat-avg'), ao5: document.getElementById('stat-ao5'), ao12: document.getElementById('stat-ao12') };
         
         let settings = {
+            showGraph: true, graphRange: '30', graphAverage: 'avg', graphTime: true, graphAvg: true,
             inspect: true,
             hideTimer: false,
             gradientEnabled: true,
@@ -474,6 +550,11 @@
             const saved = localStorage.getItem('rubik_settings_v2');
             if(saved) settings = { ...settings, ...JSON.parse(saved) };
             
+            document.getElementById('set-show-graph').checked = settings.showGraph !== false;
+            document.getElementById('graph-range').value = ['10','30','all'].includes(settings.graphRange) ? settings.graphRange : '30';
+            document.getElementById('graph-average').value = ['avg','ao5','ao12'].includes(settings.graphAverage) ? settings.graphAverage : 'avg';
+            settings.graphRange = document.getElementById('graph-range').value;
+            settings.graphAverage = document.getElementById('graph-average').value;
             document.getElementById('set-inspect').checked = settings.inspect;
             document.getElementById('set-hide-timer').checked = settings.hideTimer;
             document.getElementById('set-gradient-enabled').checked = settings.gradientEnabled;
@@ -492,6 +573,7 @@
         }
 
         function saveSettings() {
+            settings.showGraph = document.getElementById('set-show-graph').checked;
             settings.inspect = document.getElementById('set-inspect').checked;
             settings.hideTimer = document.getElementById('set-hide-timer').checked;
             settings.gradientEnabled = document.getElementById('set-gradient-enabled').checked;
@@ -507,6 +589,7 @@
             settings.accentColor = document.getElementById('set-accent-color').value;
             localStorage.setItem('rubik_settings_v2', JSON.stringify(settings));
             applyTheme();
+            renderProgressGraph();
         }
 
         function applyTheme() {
@@ -627,6 +710,7 @@
                 historyList.appendChild(li);
             });
             updateStats();
+            renderProgressGraph();
             localStorage.setItem('rubik_history_v2', JSON.stringify(solves));
         }
 
@@ -664,6 +748,132 @@
             return formatTime(times.reduce((a,b)=>a+b,0) / (arr.length - 2));
         }
 
+        // Derive numeric series from original records, never from formatted or cached averages.
+        const graph = document.getElementById('progress-graph');
+        const graphSvg = document.getElementById('progress-svg');
+        const graphPlot = document.getElementById('graph-plot');
+        const graphTip = document.getElementById('graph-tooltip');
+        const graphTimeToggle = document.getElementById('graph-time-toggle');
+        const graphAvgToggle = document.getElementById('graph-avg-toggle');
+        let graphModel = null, graphFresh = false;
+        const svgNS = 'http://www.w3.org/2000/svg';
+        function svgNode(tag, attrs = {}, text) {
+            const el = document.createElementNS(svgNS, tag);
+            Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, String(v)));
+            if (text !== undefined) el.textContent = text;
+            return el;
+        }
+        function numericTrimmed(values, n) {
+            if (values.length < n) return null;
+            const a = values.slice(-n).map(v => v === null ? Infinity : v).sort((a,b)=>a-b);
+            a.shift(); a.pop();
+            if (a.some(v=>!Number.isFinite(v))) return null;
+            return a.reduce((sum,v)=>sum+v,0)/a.length;
+        }
+        function buildGraphData() {
+            let sum = 0, count = 0, best = Infinity;
+            const last = [];
+            return solves.map((s,i) => {
+                const v = getSolveValue(s);
+                const time = s.time === null || !Number.isFinite(v) || v < 0 ? null : v;
+                const pb = time !== null && time < best;
+                if (time !== null) { sum += time; count++; best = Math.min(best,time); }
+                last.push(time); if(last.length > 12) last.shift();
+                return { index:i+1, time, avg:count ? sum/count : null, ao5:numericTrimmed(last,5), ao12:numericTrimmed(last,12), penalty:s.penalty, pb };
+            });
+        }
+        function clearGraphHover() {
+            graphTip.hidden = true; graph.classList.remove('is-inspecting');
+            graphSvg.querySelector('#graph-cursor')?.remove();
+        }
+        function renderProgressGraph() {
+            clearGraphHover();
+            graph.hidden = settings.showGraph === false;
+            graphTimeToggle.setAttribute('aria-pressed', String(settings.graphTime !== false));
+            graphAvgToggle.setAttribute('aria-pressed', String(settings.graphAvg !== false));
+            const mode = settings.graphAverage || 'avg';
+            document.getElementById('graph-avg-label').textContent = mode === 'avg' ? 'Average' : mode;
+            graphSvg.replaceChildren(); graphModel = null;
+            if (graph.hidden) return;
+            const all = buildGraphData();
+            const data = settings.graphRange === 'all' ? all : all.slice(-Number(settings.graphRange || 30));
+            const fresh = graphFresh; graphFresh = false;
+            const w = Math.max(180, graphPlot.clientWidth || 400), h = Math.max(60, graphPlot.clientHeight || 112);
+            graphSvg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            const left = 36, right = w-8, top = 7, bottom = h-17;
+            const add = (tag, attrs, text) => graphSvg.appendChild(svgNode(tag,attrs,text));
+            if (!data.length) { add('text',{x:w/2,y:h/2,'text-anchor':'middle',class:'graph-empty'},'Complete a solve to see progress'); return; }
+            const showTime = settings.graphTime !== false, showAvg = settings.graphAvg !== false;
+            if (!showTime && !showAvg) { add('text',{x:w/2,y:h/2,'text-anchor':'middle',class:'graph-empty'},'Select a line to show'); return; }
+            let min = Infinity, max = -Infinity;
+            for(const d of data) for(const v of [showTime?d.time:null, showAvg?d[mode]:null]) if(v!==null && Number.isFinite(v)){min=Math.min(min,v);max=Math.max(max,v);}
+            const noValues = !Number.isFinite(min);
+            if(noValues){min=0;max=1000;}
+            const pad = Math.max(500,(max-min)*.12); min=Math.max(0,min-pad);max+=pad;
+            const rawStep=(max-min)/2, base=10**Math.floor(Math.log10(rawStep)), step=([1,2,2.5,5,10].find(v=>v*base>=rawStep)||10)*base;
+            min=Math.floor(min/step)*step; max=Math.ceil(max/step)*step;
+            const x=i=>data.length===1?(left+right)/2:left+i/(data.length-1)*(right-left);
+            const y=v=>bottom-(v-min)/(max-min)*(bottom-top);
+            const digits = step < 1000 ? Math.min(3, Math.max(1,Math.ceil(-Math.log10(step/1000)))) : (step % 1000 ? 1 : 0);
+            if(!noValues) for(let tick=min;tick<=max+step*.0001;tick+=step){
+                add('line',{x1:left,x2:right,y1:y(tick),y2:y(tick),stroke:'currentColor','stroke-opacity':'.13','stroke-dasharray':'3 4'});
+                add('text',{x:left-5,y:y(tick)+3,'text-anchor':'end',class:'graph-axis'},(tick/1000).toFixed(digits)+'s');
+            }
+            const series = (key, color, width) => {
+                let path='', inRun=false;
+                for(let i=0;i<data.length;i++) {const v=data[i][key]; if(v===null || !Number.isFinite(v)){inRun=false;continue;} path+=(inRun?' L':' M')+x(i)+' '+y(v);inRun=true;}
+                if(path) add('path',{d:path,fill:'none',stroke:color,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round','stroke-opacity':key==='time'?'.72':'1'});
+                for(let i=0;i<data.length;i++){
+                    const d=data[i], v=d[key]; if(v===null || !Number.isFinite(v))continue;
+                    const lastPoint=i===data.length-1, isolated=(i===0||data[i-1][key]===null)&&(lastPoint||data[i+1][key]===null);
+                    if(!lastPoint&&!isolated&&data.length>40)continue;
+                    if(key!=='time'&&!lastPoint&&!isolated)continue;
+                    const pb=key==='time'&&lastPoint&&d.pb;
+                    add('circle',{cx:x(i),cy:y(v),r:lastPoint?3.1:1.7,fill:pb?'var(--accent-color)':color,opacity:key==='time'&&!lastPoint?'.68':'1',class:fresh&&lastPoint?(pb?'graph-pb':'graph-new'):''});
+                }
+            };
+            if(showTime) series('time','currentColor',1.35);
+            if(showAvg) series(mode,'var(--accent-color)',2);
+            if(showTime) for(let i=0;i<data.length;i++) if(data[i].time===null) {
+                const px=x(i), py=bottom-2;
+                add('path',{d:`M${px-2.5} ${py-2.5}l5 5m0 -5l-5 5`,stroke:'currentColor','stroke-opacity':'.55','stroke-width':'1.2',fill:'none'});
+            }
+            if(noValues) add('text',{x:w/2,y:h/2,'text-anchor':'middle',class:'graph-empty'},showAvg&&mode!=='avg'&&!showTime?'Not enough valid solves':'No valid solve times');
+            add('text',{x:x(0),y:h-2,class:'graph-axis','text-anchor':data.length===1?'middle':'start'},'#'+data[0].index);
+            if(data.length>1) add('text',{x:right,y:h-2,class:'graph-axis','text-anchor':'end'},'#'+data[data.length-1].index);
+            graphModel={data,mode,showTime,showAvg,x,y,left,right,top,bottom,w,h};
+        }
+        function showGraphPoint(e) {
+            const m=graphModel; if(!m || !m.data.length) return;
+            const rect=graphSvg.getBoundingClientRect(); if(!rect.width)return;
+            const px=(e.clientX-rect.left)*m.w/rect.width;
+            const i=Math.max(0,Math.min(m.data.length-1,Math.round((px-m.left)/(m.right-m.left)*(m.data.length-1))));
+            const d=m.data[i], x=m.x(i);
+            graphSvg.querySelector('#graph-cursor')?.remove();
+            const cursor=svgNode('g',{id:'graph-cursor','pointer-events':'none'});
+            cursor.appendChild(svgNode('line',{x1:x,x2:x,y1:m.top,y2:m.bottom,stroke:'currentColor','stroke-opacity':'.5','stroke-dasharray':'3 3'}));
+            for(const [k,color,on] of [['time','currentColor',m.showTime],[m.mode,'var(--accent-color)',m.showAvg]]) if(on&&d[k]!==null) cursor.appendChild(svgNode('circle',{cx:x,cy:m.y(d[k]),r:4,fill:color,stroke:'var(--bg-color)','stroke-width':1.5}));
+            graphSvg.appendChild(cursor);
+            const fmt=v=>v===null?'—':formatTime(v);
+            graphTip.replaceChildren();
+            for(const t of [`Solve #${d.index}${d.pb?' · PB':''}`,`Time: ${d.time===null?'DNF':fmt(d.time)+(d.penalty===2?' (+2)':'')}`,`Average: ${fmt(d.avg)}`,`ao5: ${d.index<5?'—':d.ao5===null?'DNF':fmt(d.ao5)} · ao12: ${d.index<12?'—':d.ao12===null?'DNF':fmt(d.ao12)}`]){const line=document.createElement('div');line.textContent=t;graphTip.appendChild(line);}
+            graphTip.hidden=false; graph.classList.add('is-inspecting');
+            graphTip.style.left=Math.max(0,Math.min(graphPlot.clientWidth-graphTip.offsetWidth,x+10))+'px';
+            if(x+10+graphTip.offsetWidth>graphPlot.clientWidth) graphTip.style.left=Math.max(0,x-graphTip.offsetWidth-10)+'px';
+        }
+        function saveGraphOptions() { localStorage.setItem('rubik_settings_v2',JSON.stringify(settings)); renderProgressGraph(); }
+        document.getElementById('graph-range').addEventListener('change',e=>{settings.graphRange=e.target.value;saveGraphOptions();e.target.blur();});
+        document.getElementById('graph-average').addEventListener('change',e=>{settings.graphAverage=e.target.value;saveGraphOptions();e.target.blur();});
+        graphTimeToggle.addEventListener('click',()=>{settings.graphTime=settings.graphTime===false;saveGraphOptions();graphTimeToggle.blur();});
+        graphAvgToggle.addEventListener('click',()=>{settings.graphAvg=settings.graphAvg===false;saveGraphOptions();graphAvgToggle.blur();});
+        graphSvg.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'||e.buttons)showGraphPoint(e);});
+        graphSvg.addEventListener('pointerdown',showGraphPoint);
+        graphSvg.addEventListener('pointerleave',clearGraphHover);
+        graphSvg.addEventListener('pointercancel',clearGraphHover);
+        document.addEventListener('pointerdown',e=>{if(!graph.contains(e.target))clearGraphHover();});
+        let graphResizeFrame;
+        window.addEventListener('resize',()=>{cancelAnimationFrame(graphResizeFrame);graphResizeFrame=requestAnimationFrame(renderProgressGraph);});
+
         function setTimerDisplay(text) { timerEl.innerText = text; }
 
         function clearFocusedElement() {
@@ -684,6 +894,7 @@
         }
 
         function hideUI() {
+            clearGraphHover();
             timerEl.classList.remove('idle-anim', 'pb-anim');
             setUIVisibility(false);
         }
@@ -756,12 +967,14 @@
             solves.push({ time: penalty === -1 ? Infinity : finalTime - (penalty === 2 ? 2000 : 0), penalty: penalty, scramble: currentScramble, ao5: '-', ao12: '-' });
             solves[solves.length-1].ao5 = calcAverage(5); solves[solves.length-1].ao12 = calcAverage(12);
             
+            graphFresh = true;
             renderHistory(); showUI();
             currentScramble = generateScramble(); scrambleDisplay.innerText = currentScramble;
             setTimeout(() => { state = 'IDLE'; }, 500); 
         }
 
         function handleDown(e) {
+            if (e.type === 'keydown' && (document.getElementById('settings-modal').classList.contains('active') || e.target.closest?.('#progress-graph, input, select, button, textarea'))) return;
             if (e.type === 'keydown' && e.code === 'Space') {
                 e.preventDefault();
                 if (e.repeat) return;
@@ -802,6 +1015,7 @@
         }
 
         function handleUp(e) {
+            if (e.type === 'keyup' && (document.getElementById('settings-modal').classList.contains('active') || e.target.closest?.('#progress-graph, input, select, button, textarea'))) return;
             if (e.type === 'keyup' && e.code !== 'Space') return;
             if (e.type === 'keyup' && e.code === 'Space') {
                 e.preventDefault();
