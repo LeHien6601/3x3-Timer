@@ -506,6 +506,7 @@ body.living-active .modal-card,body.living-active .block-card{color:var(--text-c
 @media(max-width:350px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 </style>
+<style>#delete-feedback{position:fixed;inset:0;z-index:150;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 30%,rgba(var(--delete-color,255,180,85),.15) 70%,rgba(var(--delete-color,255,180,85),.65) 100%);box-shadow:inset 0 0 60px rgba(var(--delete-color,255,180,85),.35)}</style>
 </head>
 <body>
     <div class="background-layer" aria-hidden="true">
@@ -884,8 +885,18 @@ if(typeof module!=='undefined')module.exports=CubeLab;
               li.onclick=e=>{e.stopPropagation();let old=li.querySelector('.history-actions');if(old){old.remove();li.querySelector('.h-content').style.display='flex';return}let a=document.createElement('div');a.className='history-actions';for(let [label,action] of [['OK','ok'],['+2','+2'],['DNF','dnf'],['Delete','del'],['Study','study']]){let b=document.createElement('button');b.textContent=label;b.onclick=e=>{e.stopPropagation();action==='study'?Lab.inspectRecord(solve):Lab.remove(actualIndex-1,action);clearFocusedElement()};a.append(b)}li.querySelector('.h-content').style.display='none';li.append(a)};historyList.append(li)});
             updateStats();renderProgressGraph();Lab.updateNav();try{localStorage.setItem('rubik_history_v2',JSON.stringify(solves))}catch(e){console.warn('History storage unavailable',e)}
         }
-        function deleteLatestRecord(){Lab.remove(Lab.activeRecords().length-1,'del')}
-        function clearAllRecords(){Lab.clear()}
+        function deletionFeedback(all){
+            cancelAttempt();
+            const overlay=document.getElementById('delete-feedback');
+            overlay.getAnimations().forEach(a=>a.cancel());
+            timerEl.getAnimations().filter(a=>a.id==='delete-reset').forEach(a=>a.cancel());
+            if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+            overlay.style.setProperty('--delete-color',all?'255,90,105':'255,180,85');
+            overlay.animate([{opacity:0},{opacity:all?.85:.55,offset:.18},{opacity:0}],{duration:all?650:360,easing:'ease-out'});
+            const a=timerEl.animate([{opacity:.25,transform:'scale(.96)'},{opacity:1,transform:'scale(1)'}],{duration:260,easing:'ease-out'});a.id='delete-reset';
+        }
+        function deleteLatestRecord(){if(!Lab.activeRecords().length)return;Lab.remove(Lab.activeRecords().length-1,'del');deletionFeedback(false)}
+        function clearAllRecords(){if(!Lab.activeRecords().length)return;Lab.clear();deletionFeedback(true)}
         function calcAverageArray(arr){return Lab.displayAvg(Lab.avg(arr,arr.length),arr.length,arr.length)}
         // Derive numeric series from original records, never from formatted or cached averages.
         const graph = document.getElementById('progress-graph');
@@ -1129,7 +1140,7 @@ if(typeof module!=='undefined')module.exports=CubeLab;
             if (key === 'x' && (state === 'IDLE' || state === 'FINISHED')) {
                 e.preventDefault();
                 deleteLatestRecord();
-            } else if (key === 'c' && state === 'IDLE') {
+            } else if (key === 'c' && (state === 'IDLE' || state === 'FINISHED')) {
                 e.preventDefault();
                 if (Lab.activeRecords().length && confirm('Clear records in the current session or drill? This cannot be undone.')) {
                     clearAllRecords();
@@ -1347,5 +1358,6 @@ sync();resize();save();return {sync,settle,wake,onFinish,open,close,select,next:
         let cubeDrag=null;document.addEventListener('pointerdown',e=>{let el=e.target.closest('.lab-cube-scene');if(!el)return;let cube=el.querySelector('.lab-cube');if(!cube)return;cubeDrag={el,cube,x:e.clientX,y:e.clientY,p:parseFloat(cube.style.getPropertyValue('--pitch'))||-26,q:parseFloat(cube.style.getPropertyValue('--yaw'))||-36};el.setPointerCapture(e.pointerId)});document.addEventListener('pointermove',e=>{if(!cubeDrag)return;let d=cubeDrag;d.cube.style.setProperty('--pitch',Math.max(-89,Math.min(89,d.p-(e.clientY-d.y)*.5))+'deg');d.cube.style.setProperty('--yaw',d.q+(e.clientX-d.x)*.65+'deg')});document.addEventListener('pointerup',()=>{if(cubeDrag){Lab.setView(parseFloat(cubeDrag.cube.style.getPropertyValue('--pitch')),parseFloat(cubeDrag.cube.style.getPropertyValue('--yaw')));cubeDrag=null}});document.addEventListener('pointercancel',()=>cubeDrag=null);
 
     </script>
+<div id="delete-feedback" aria-hidden="true"></div>
 </body>
 </html>
